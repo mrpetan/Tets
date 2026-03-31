@@ -1,0 +1,155 @@
+{% extends 'base.html' %}
+{% block title %}Požadavek #{{ req.id }}{% endblock %}
+
+{% block content %}
+<div class="row">
+  {# Left column – request info #}
+  <div class="col-lg-8">
+    <div class="card shadow-sm mb-4">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <h5 class="mb-0">Požadavek #{{ req.id }}: {{ req.nazev }}</h5>
+        <span class="badge bg-{{ req.stav_css() }} fs-6">{{ req.stav_label() }}</span>
+      </div>
+      <div class="card-body">
+        <dl class="row mb-0">
+          <dt class="col-sm-3">Kategorie</dt>
+          <dd class="col-sm-9">{{ req.category.name if req.category else '–' }}</dd>
+
+          <dt class="col-sm-3">Zadavatel</dt>
+          <dd class="col-sm-9">
+            {{ req.zadavatel.name if req.zadavatel else '–' }}
+            {% if req.zadavatel %}<small class="text-muted">({{ req.zadavatel.email }})</small>{% endif %}
+          </dd>
+
+          <dt class="col-sm-3">Řešitel</dt>
+          <dd class="col-sm-9">{{ req.resitel.name if req.resitel else '–' }}</dd>
+
+          <dt class="col-sm-3">Vytvořeno</dt>
+          <dd class="col-sm-9">{{ req.vytvoreno.strftime('%d.%m.%Y %H:%M') }}</dd>
+
+          {% if req.uzavreno %}
+          <dt class="col-sm-3">Uzavřeno</dt>
+          <dd class="col-sm-9">{{ req.uzavreno.strftime('%d.%m.%Y %H:%M') }}</dd>
+          {% endif %}
+
+          <dt class="col-sm-3">Email odeslán</dt>
+          <dd class="col-sm-9">
+            {% if req.email_odeslan %}
+              <span class="text-success fw-semibold">Ano</span>
+            {% else %}
+              <span class="text-muted">Ne</span>
+            {% endif %}
+          </dd>
+        </dl>
+      </div>
+    </div>
+
+    <div class="card shadow-sm mb-4">
+      <div class="card-header"><strong>Popis požadavku</strong></div>
+      <div class="card-body">
+        <p class="mb-0" style="white-space: pre-wrap;">{{ req.popis }}</p>
+      </div>
+    </div>
+
+    {# Resolver form – only shown when request is in a resolvable state #}
+    {% if req.stav in ('zalozeno', 'v_reseni') %}
+    <div class="card shadow-sm mb-4 border-warning">
+      <div class="card-header bg-warning bg-opacity-25">
+        <strong>&#128296; Řešení požadavku</strong>
+      </div>
+      <div class="card-body">
+        <p class="text-muted small">
+          Otevřením a uložením tohoto formuláře přejde požadavek do stavu
+          <strong>V řešení</strong>. Uzavřením bude označen jako <strong>Vyřešeno</strong>.
+        </p>
+        <form method="post">
+          <div class="mb-3">
+            <label for="resitel_id" class="form-label fw-semibold">Řešitel</label>
+            <select class="form-select" id="resitel_id" name="resitel_id">
+              <option value="">— vyberte řešitele —</option>
+              {% for u in uzivatele %}
+              <option value="{{ u.id }}" {% if req.resitel_id == u.id %}selected{% endif %}>
+                {{ u.name }}
+              </option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="mb-3">
+            <label for="reseni" class="form-label fw-semibold">Popis řešení</label>
+            <textarea class="form-control" id="reseni" name="reseni" rows="5"
+              placeholder="Popište, co bylo provedeno…">{{ req.reseni or '' }}</textarea>
+          </div>
+
+          <div class="d-flex gap-2">
+            <button type="submit" name="action" value="resit" class="btn btn-warning">
+              Uložit průběh řešení
+            </button>
+            <button type="submit" name="action" value="uzavrit" class="btn btn-success">
+              Uzavřít jako vyřešeno
+            </button>
+            <button type="submit" name="action" value="zamitnout" class="btn btn-outline-danger"
+              onclick="return confirm('Opravdu chcete požadavek zamítnout?')">
+              Zamítnout
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+    {% endif %}
+
+    {% if req.stav in ('vyreseno', 'zamitnuto') and req.reseni %}
+    <div class="card shadow-sm mb-4">
+      <div class="card-header"><strong>Popis řešení</strong></div>
+      <div class="card-body">
+        <p class="mb-0" style="white-space: pre-wrap;">{{ req.reseni }}</p>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  {# Right column – email log & timeline #}
+  <div class="col-lg-4">
+    <div class="card shadow-sm mb-4">
+      <div class="card-header"><strong>&#128231; Historie emailů</strong></div>
+      <div class="card-body p-0">
+        {% if email_logy %}
+        <ul class="list-group list-group-flush">
+          {% for log in email_logy %}
+          <li class="list-group-item">
+            <div class="fw-semibold small">{{ log.predmet }}</div>
+            <div class="text-muted small">{{ log.odeslano_kdy.strftime('%d.%m.%Y %H:%M') }}</div>
+            <div class="small text-break">{{ log.prijemci }}</div>
+          </li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        <div class="p-3 text-muted small">Žádné emaily nebyly odeslány.</div>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="card shadow-sm">
+      <div class="card-header"><strong>Řešitelé kategorie</strong></div>
+      <div class="card-body">
+        {% if req.category and req.category.handlers %}
+        <ul class="list-unstyled mb-0">
+          {% for h in req.category.handlers %}
+          <li class="mb-1">
+            <span class="fw-semibold">{{ h.name }}</span><br>
+            <small class="text-muted">{{ h.email }}</small>
+          </li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        <span class="text-muted small">Kategorie nemá přiřazené řešitele.</span>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="mt-3">
+      <a href="{{ url_for('index') }}" class="btn btn-outline-secondary w-100">&#8592; Zpět na seznam</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

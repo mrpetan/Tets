@@ -1,0 +1,29 @@
+Dobrý den,
+
+byl zadán nový požadavek v systému správy požadavků.
+
+── SOUHRN POŽADAVKU ──────────────────────────────────────────
+
+Číslo požadavku : #{{ req.id }}
+Název           : {{ req.nazev }}
+Kategorie       : {{ category.name if category else '–' }}
+Zadavatel       : {{ zadavatel.name if zadavatel else '–' }} ({{ zadavatel.email if zadavatel else '–' }})
+Datum zadání    : {{ req.vytvoreno.strftime('%d.%m.%Y %H:%M') }}
+Stav            : {{ req.stav_label() }}
+
+── POPIS POŽADAVKU ────────────────────────────────────────────
+
+{{ req.popis }}
+
+──────────────────────────────────────────────────────────────
+
+Řešitelé kategorie „{{ category.name if category else '–' }}":
+{% if category and category.handlers %}{% for h in category.handlers %}  • {{ h.name }} ({{ h.email }})
+{% endfor %}{% else %}  – žádní přiřazení řešitelé –
+{% endif %}
+
+Pro zobrazení detailu požadavku se přihlaste do systému správy požadavků.
+
+──────────────────────────────────────────────────────────────
+Tuto zprávu odeslal automatický systém správy požadavků.
+Neodpovídejte na tento email.

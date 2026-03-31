@@ -1,0 +1,68 @@
+{% extends 'base.html' %}
+{% block title %}Seznam požadavků{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h2>Požadavky</h2>
+  <a href="{{ url_for('novy_pozadavek') }}" class="btn btn-primary">+ Nový požadavek</a>
+</div>
+
+{# Filter by status #}
+<form class="mb-3 d-flex flex-wrap gap-2 align-items-center" method="get">
+  {% for klic, label in stavy.items() %}
+  <div class="form-check form-check-inline">
+    <input class="form-check-input" type="checkbox" name="stav" value="{{ klic }}" id="f_{{ klic }}"
+      {% if klic in aktivni_stavy %}checked{% endif %} onchange="this.form.submit()">
+    <label class="form-check-label" for="f_{{ klic }}">{{ label }}</label>
+  </div>
+  {% endfor %}
+  {% if aktivni_stavy %}
+  <a href="{{ url_for('index') }}" class="btn btn-sm btn-outline-secondary">Zrušit filtr</a>
+  {% endif %}
+</form>
+
+{% if pozadavky %}
+<div class="table-responsive">
+  <table class="table table-hover bg-white rounded shadow-sm">
+    <thead class="table-light">
+      <tr>
+        <th>#</th>
+        <th>Název</th>
+        <th>Kategorie</th>
+        <th>Zadavatel</th>
+        <th>Stav</th>
+        <th>Email</th>
+        <th>Vytvořeno</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for p in pozadavky %}
+      <tr>
+        <td>{{ p.id }}</td>
+        <td>{{ p.nazev }}</td>
+        <td>{{ p.category.name if p.category else '–' }}</td>
+        <td>{{ p.zadavatel.name if p.zadavatel else '–' }}</td>
+        <td>
+          <span class="badge bg-{{ p.stav_css() }}">{{ p.stav_label() }}</span>
+        </td>
+        <td>
+          {% if p.email_odeslan %}
+            <span class="text-success" title="Email odeslán">&#10003;</span>
+          {% else %}
+            <span class="text-muted">–</span>
+          {% endif %}
+        </td>
+        <td><small>{{ p.vytvoreno.strftime('%d.%m.%Y %H:%M') }}</small></td>
+        <td>
+          <a href="{{ url_for('detail_pozadavku', id=p.id) }}" class="btn btn-sm btn-outline-primary">Detail</a>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="alert alert-info">Žádné požadavky nenalezeny.</div>
+{% endif %}
+{% endblock %}

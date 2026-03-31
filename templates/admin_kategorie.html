@@ -1,0 +1,60 @@
+{% extends 'base.html' %}
+{% block title %}Správa kategorií{% endblock %}
+
+{% block content %}
+<div class="row">
+  <div class="col-lg-5">
+    <div class="card shadow-sm mb-4">
+      <div class="card-header bg-secondary text-white"><strong>Přidat kategorii</strong></div>
+      <div class="card-body">
+        <form method="post">
+          <div class="mb-2">
+            <label class="form-label">Název kategorie</label>
+            <input type="text" class="form-control" name="name" required>
+          </div>
+          <div class="mb-2">
+            <label class="form-label">Popis</label>
+            <input type="text" class="form-control" name="description">
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Řešitelé kategorie</label>
+            <select class="form-select" name="handler_ids" multiple size="4">
+              {% for u in uzivatele %}
+              <option value="{{ u.id }}">{{ u.name }}</option>
+              {% endfor %}
+            </select>
+            <div class="form-text">Podržte Ctrl pro výběr více řešitelů.</div>
+          </div>
+          <button type="submit" class="btn btn-secondary">Přidat kategorii</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="card shadow-sm">
+      <div class="card-header"><strong>Kategorie</strong></div>
+      {% if kategorie %}
+      <ul class="list-group list-group-flush">
+        {% for k in kategorie %}
+        <li class="list-group-item">
+          <div class="fw-semibold">{{ k.name }}</div>
+          {% if k.description %}<div class="text-muted small">{{ k.description }}</div>{% endif %}
+          <div class="small mt-1">
+            Řešitelé:
+            {% if k.handlers %}
+              {% for h in k.handlers %}<span class="badge bg-info text-dark me-1">{{ h.name }}</span>{% endfor %}
+            {% else %}
+              <span class="text-muted">–</span>
+            {% endif %}
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <div class="card-body text-muted">Žádné kategorie.</div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
